@@ -30,6 +30,11 @@
                 800: '#262626',
                 900: '#171717',
                 950: '#0a0a0a',
+              },
+              neon: {
+                blue: '#2998ff',
+                purple: '#b026ff',
+                green: '#00ff9d'
               }
             },
             boxShadow: {
@@ -39,6 +44,7 @@
             },
             animation: {
               'fade-in': 'fadeIn 0.3s ease-in-out',
+              'fade-in-slow': 'fadeIn 2s ease-out forwards',
             },
             keyframes: {
               fadeIn: {
@@ -115,10 +121,29 @@
       }
       .markdown-body ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 0.75em; }
       .markdown-body ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 0.75em; }
-      /* Links retain a very subtle underline or slight gray difference, no bright blue */
       .markdown-body a { color: inherit; text-decoration: underline; text-decoration-color: #737373; text-underline-offset: 3px; }
       .markdown-body a:hover { color: #737373; }
       .markdown-body strong { font-weight: 700; color: inherit; }
+
+      /* --- SMOOTH LINEAR SCAN EFFECT --- */
+      @keyframes scan-linear {
+        0% { background-position: -200% center; }
+        100% { background-position: 200% center; }
+      }
+      
+      .text-scan-linear {
+        background: linear-gradient(
+          110deg,
+          #1a1a1a 35%,
+          #ffffff 50%,
+          #1a1a1a 65%
+        );
+        background-size: 200% auto;
+        color: transparent;
+        background-clip: text;
+        -webkit-background-clip: text;
+        animation: scan-linear 3s linear infinite;
+      }
 
     </style>
   <script type="importmap">
@@ -130,13 +155,7 @@
     "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
     "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
     "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "uuid": "https://aistudiocdn.com/uuid@^13.0.0",
-    "express": "https://aistudiocdn.com/express@^5.2.1",
-    "path": "https://aistudiocdn.com/path@^0.12.7",
-    "cors": "https://aistudiocdn.com/cors@^2.8.5",
-    "url": "https://aistudiocdn.com/url@^0.11.4",
-    "@prisma/client": "https://aistudiocdn.com/@prisma/client@^7.1.0",
-    "dotenv/": "https://aistudiocdn.com/dotenv@^17.2.3/"
+    "uuid": "https://aistudiocdn.com/uuid@^13.0.0"
   }
 }
 </script>

@@ -43,7 +43,8 @@ export interface AppSettings {
   apiKeys: Record<string, string>;
   primaryModel: ModelId;
   secondaryModel: ModelId;
-  internationalAllowed?: boolean; // New flag
+  internationalAllowed?: boolean;
+  customBaseUrl?: string; // New: Custom OpenAI-compatible endpoint
 }
 
 export interface Tool {

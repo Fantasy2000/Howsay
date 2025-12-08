@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect, useMemo, memo } from 'react';
-import { Search, Plus, Trash2, Menu, X, Filter, Compass, PenTool, Database, Bot, Table, User, FileText, Image, Video, MessageCircle, Code, PenLine, Presentation, Music, Mic, Box, BarChart, Bookmark, ArrowUpRight, LayoutGrid, ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect, useMemo, memo, useRef } from 'react';
+import { Search, Plus, Trash2, Menu, X, Filter, Compass, PenTool, Database, Bot, Table, User, FileText, Image, Video, MessageCircle, Code, PenLine, Presentation, Music, Mic, Box, BarChart, Bookmark, ExternalLink, LayoutGrid, ArrowLeft } from 'lucide-react';
 import { TOOLS_DB } from '../constants';
 import { Tool } from '../types';
 import { v4 as uuidv4 } from 'uuid';
@@ -61,22 +61,49 @@ const ToolCard = memo(({
     onToggleFav: (e: React.MouseEvent) => void; 
     onDelete: (e: React.MouseEvent) => void; 
 }) => {
+    // Long Press Logic
+    const [isLongPressing, setIsLongPressing] = useState(false);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const handleTouchStart = () => {
+        timerRef.current = setTimeout(() => {
+            setIsLongPressing(true);
+        }, 600); // 600ms long press threshold
+    };
+
+    const handleTouchEnd = () => {
+        if (timerRef.current) {
+            clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+    };
+
+    const handleCloseOverlay = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        setIsLongPressing(false);
+    }
+
     return (
         <div 
             className={`
                 group relative w-full border transition-all duration-300
-                /* Flex container for both, keeping horizontal layout consistent */
                 flex flex-row items-center gap-3 p-3 rounded-xl
-                
-                /* Desktop sizing: More padding, larger rounding, but keep horizontal flow */
                 md:p-4 md:gap-4 md:rounded-2xl
-                
                 ${isLight 
                     ? 'bg-white border-gray-100 hover:border-black/20 hover:shadow-lg hover:-translate-y-1' 
                     : 'bg-[#0a0a0a] border-white/5 hover:bg-[#111] hover:border-white/20 hover:shadow-lg hover:-translate-y-1'}
             `}
+            // Mobile Long Press Handlers
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            onTouchMove={handleTouchEnd} // Cancel if scrolling
+            onContextMenu={(e) => {
+                // Prevent context menu on mobile if long pressing
+                if(window.innerWidth < 768) e.preventDefault();
+            }}
         >
-            {/* Clickable Area Overlay */}
+            {/* Clickable Area (Desktop) - On Mobile we use the jump button explicitly or tap */}
             <a href={tool.url} target="_blank" rel="noreferrer" className="absolute inset-0 z-0 rounded-xl md:rounded-2xl" />
 
             {/* Icon */}
@@ -89,30 +116,25 @@ const ToolCard = memo(({
                 {tool.icon}
             </div>
 
-            {/* Content (Horizontal) */}
+            {/* Content (Name & Desc) */}
             <div className="relative z-10 flex-1 min-w-0 flex flex-col justify-center">
                 <div className="flex items-center gap-2">
-                    {/* 
-                        Mobile: break-words to show full name, no truncate. 
-                        Desktop: truncate to keep single line.
-                    */}
-                    <h3 className={`font-bold ${isLight ? 'text-black' : 'text-white'} text-sm md:text-base leading-tight md:truncate break-words`}>
+                    <h3 className={`font-bold truncate ${isLight ? 'text-black' : 'text-white'} text-sm md:text-base`}>
                         {tool.name}
                     </h3>
                 </div>
-                {/* Description: Hidden on mobile (hidden), visible on desktop (md:block) */}
+                {/* Description: Hidden on Mobile as requested */}
                 <p className={`
-                    text-xs mt-0.5 truncate
+                    hidden md:block text-xs mt-0.5 truncate
                     ${isLight ? 'text-gray-400' : 'text-gray-500'}
-                    hidden md:block
                 `}>
                     {tool.description}
                 </p>
             </div>
             
-            {/* Actions Right (Floating above link) */}
+            {/* Actions */}
             <div className="relative z-20 flex items-center gap-1 md:gap-2">
-                 {/* Favorite Button: Hidden on mobile (hidden), visible on desktop (md:flex) */}
+                {/* Favorite: Hidden on Mobile (Default), Visible on Desktop */}
                  <button 
                     onClick={onToggleFav}
                     className={`
@@ -124,28 +146,66 @@ const ToolCard = memo(({
                     <Bookmark size={16} className={isFav ? "fill-current" : ""} />
                 </button>
                 
-                {/* Jump Button: Always visible now (flex), previously hidden on mobile */}
+                {/* Jump Button: Visible on Mobile & Desktop, redesigned */}
                 <a 
                     href={tool.url} 
                     target="_blank" 
                     rel="noreferrer"
                     className={`
-                        flex p-1.5 md:p-2 rounded-full transition-colors items-center justify-center
-                        ${isLight ? 'text-gray-400 hover:bg-black hover:text-white' : 'text-gray-600 hover:bg-white hover:text-black'}
+                        flex w-8 h-8 md:w-9 md:h-9 rounded-full transition-all items-center justify-center border shadow-sm
+                        ${isLight 
+                            ? 'bg-gray-50 border-gray-200 text-gray-400 hover:bg-black hover:text-white hover:border-black' 
+                            : 'bg-white/5 border-white/5 text-gray-500 hover:bg-white hover:text-black hover:border-white'}
                     `}
                     title="访问"
+                    onClick={(e) => e.stopPropagation()} 
                 >
-                    <ArrowUpRight size={16} />
+                    <ExternalLink size={14} />
                 </a>
             </div>
             
+            {/* Desktop Delete (Custom) */}
             {isCustom && (
                 <button 
                     onClick={onDelete}
-                    className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white shadow-md opacity-0 group-hover:opacity-100 transition-all z-20 scale-75 group-hover:scale-100"
+                    className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white shadow-md opacity-0 group-hover:opacity-100 transition-all z-20 scale-75 group-hover:scale-100 hidden md:flex"
                 >
                     <Trash2 size={12} />
                 </button>
+            )}
+
+            {/* Mobile Long Press Overlay */}
+            {isLongPressing && (
+                <div className="md:hidden absolute inset-0 z-30 rounded-xl backdrop-blur-md bg-black/80 flex items-center justify-center gap-6 animate-in fade-in duration-200" onClick={handleCloseOverlay}>
+                    <button 
+                        onClick={(e) => { onToggleFav(e); setIsLongPressing(false); }}
+                        className="flex flex-col items-center gap-1 text-white animate-in zoom-in-50"
+                    >
+                         <div className={`p-3 rounded-full ${isFav ? 'bg-yellow-500 text-white' : 'bg-white/10 text-white'}`}>
+                            <Bookmark size={20} className={isFav ? "fill-current" : ""} />
+                         </div>
+                         <span className="text-[10px] font-bold">{isFav ? '已收藏' : '收藏'}</span>
+                    </button>
+                    
+                    {isCustom && (
+                        <button 
+                            onClick={(e) => { onDelete(e); setIsLongPressing(false); }}
+                            className="flex flex-col items-center gap-1 text-white animate-in zoom-in-50 delay-75"
+                        >
+                            <div className="p-3 rounded-full bg-red-500/20 text-red-500">
+                                <Trash2 size={20} />
+                            </div>
+                            <span className="text-[10px] font-bold">删除</span>
+                        </button>
+                    )}
+
+                    <button 
+                        onClick={handleCloseOverlay}
+                        className="absolute top-1 right-1 p-2 text-white/40"
+                    >
+                        <X size={14} />
+                    </button>
+                </div>
             )}
         </div>
     );
@@ -424,7 +484,7 @@ export const ToolStation: React.FC<ToolStationProps> = ({ onBack, themeMode }) =
                             {search ? <Search size={20} className="md:w-7 md:h-7" /> : 
                              activeCategory === 'favorites' ? <Bookmark className="fill-yellow-500 text-yellow-500 w-5 h-5 md:w-7 md:h-7" /> : 
                              activeCategory === 'all' ? <LayoutGrid className="w-5 h-5 md:w-7 md:h-7" /> :
-                             React.cloneElement(categories.find(c => c.id === activeCategory)?.icon as React.ReactElement || <LayoutGrid />, { size: 20, className: "md:w-7 md:h-7" })}
+                             React.cloneElement(categories.find(c => c.id === activeCategory)?.icon as React.ReactElement<any> || <LayoutGrid />, { size: 20, className: "md:w-7 md:h-7" } as any)}
                             
                             <span className="truncate max-w-[200px] md:max-w-none">
                                 {search ? `搜索: "${search}"` : 

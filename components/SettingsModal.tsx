@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { X, Globe, Lock, Key, Server, Check, ShieldCheck } from 'lucide-react';
+import { X, Globe, Lock, Key, Server, Check, ShieldCheck, Link } from 'lucide-react';
 import { AppSettings } from '../types';
 
 interface SettingsModalProps {
@@ -20,8 +20,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [isUnlocking, setIsUnlocking] = useState(false);
   
-  // Local state for API Keys
+  // Local state for API Keys and Base URL
   const [customKeys, setCustomKeys] = useState(settings.apiKeys || {});
+  const [baseUrl, setBaseUrl] = useState(settings.customBaseUrl || '');
   const showInternational = !!settings.internationalAllowed;
 
   if (!isOpen) return null;
@@ -51,9 +52,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onSave({ ...settings, apiKeys: newKeys });
   }
 
+  const handleBaseUrlChange = (value: string) => {
+      setBaseUrl(value);
+      onSave({ ...settings, customBaseUrl: value });
+  }
+
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/10 rounded-[2rem] shadow-2xl transform transition-all scale-100 overflow-hidden relative flex flex-col max-h-[80vh]">
+      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/10 rounded-[2rem] shadow-2xl transform transition-all scale-100 overflow-hidden relative flex flex-col max-h-[85vh]">
         
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-white/5 bg-white dark:bg-[#0a0a0a] shrink-0">
@@ -134,31 +140,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
           </div>
 
-          {/* --- 2. CUSTOM API --- */}
+          {/* --- 2. CUSTOM API CONFIG --- */}
           <div className="bg-gray-50 dark:bg-[#111] rounded-xl border border-gray-200 dark:border-[#222] p-5">
               <div className="mb-4">
                   <h3 className="font-bold text-black dark:text-white flex items-center gap-2">
                       <Server size={18} className="text-gray-400" />
-                      API 密钥配置
+                      API 配置
                   </h3>
                   <p className="text-[10px] text-gray-500 mt-1">
-                      配置私有 API Key 直连服务
+                      配置自定义 API 接口和密钥
                   </p>
               </div>
 
-              <div className="space-y-3">
-                  {['gemini', 'openai', 'claude', 'grok', 'llama'].map((provider) => (
-                    <div className="space-y-1" key={provider}>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase">{provider} Key</label>
-                        <input 
-                            type="password" 
-                            value={customKeys[provider] || ''}
-                            onChange={(e) => handleApiKeyChange(provider, e.target.value)}
-                            placeholder={`${provider.toUpperCase()} API Key...`}
-                            className="w-full bg-white dark:bg-[#000] border border-gray-200 dark:border-[#333] rounded-lg px-3 py-2 text-xs text-black dark:text-gray-300 focus:border-black dark:focus:border-white focus:outline-none font-mono transition-colors"
-                        />
-                    </div>
-                  ))}
+              <div className="space-y-4">
+                  {/* Base URL Input */}
+                  <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1">
+                          <Link size={10} /> 代理接口地址 (Base URL)
+                      </label>
+                      <input 
+                          type="text" 
+                          value={baseUrl}
+                          onChange={(e) => handleBaseUrlChange(e.target.value)}
+                          placeholder="例如: https://api.openai-proxy.com/v1/chat/completions"
+                          className="w-full bg-white dark:bg-[#000] border border-gray-200 dark:border-[#333] rounded-lg px-3 py-2 text-xs text-black dark:text-gray-300 focus:border-black dark:focus:border-white focus:outline-none font-mono transition-colors"
+                      />
+                      <p className="text-[9px] text-gray-400">留空则使用默认 DashScope 接口。格式应包含完整路径。</p>
+                  </div>
+
+                  {/* API Keys */}
+                  <div className="space-y-3 pt-2 border-t border-gray-200 dark:border-[#222]">
+                      {['gemini', 'openai', 'claude', 'grok'].map((provider) => (
+                        <div className="space-y-1" key={provider}>
+                            <label className="text-[10px] font-bold text-gray-500 uppercase">{provider} Key</label>
+                            <input 
+                                type="password" 
+                                value={customKeys[provider] || ''}
+                                onChange={(e) => handleApiKeyChange(provider, e.target.value)}
+                                placeholder={`${provider.toUpperCase()} API Key...`}
+                                className="w-full bg-white dark:bg-[#000] border border-gray-200 dark:border-[#333] rounded-lg px-3 py-2 text-xs text-black dark:text-gray-300 focus:border-black dark:focus:border-white focus:outline-none font-mono transition-colors"
+                            />
+                        </div>
+                      ))}
+                  </div>
               </div>
           </div>
 
